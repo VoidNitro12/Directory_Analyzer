@@ -9,8 +9,7 @@ if (args.Length == 0)
 
 string path = args[0];
 FolderNode root =  DirScanner.traverse_directory(path);
-string json = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true });
-
-Console.WriteLine(json);
+Console.WriteLine($"{root.Name}/");
+DirScanner.PrintTree(root);
 
 return 0;

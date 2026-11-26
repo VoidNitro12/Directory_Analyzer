@@ -22,18 +22,37 @@ public static class DirScanner
 		
         return folderNode;
     }
+
+    public static void PrintTree(FolderNode root, string indent = "")
+    {
+        int total =  root.Files.Count + root.Folders.Count;
+        int i = 0;
+        
+        foreach (FileNode fileNode in root.Files)
+        {
+            bool last = (++i == total);
+            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{fileNode.Name}");
+        }
+
+        foreach (FolderNode sub in root.Folders)
+        {
+            bool last = (++i == total);
+            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/");
+            PrintTree(sub, indent + (last? "  ":"│ "));
+        }
+
+    }
 }
 
-public record FolderNode(string Name, string Path)
+public abstract record Node(string Name, string Path);
+
+public record FolderNode(string Name, string Path): Node(Name, Path)
 {
-    public string Name { get;} = Name;
-    public string Path { get;} = Path;
     public List<FolderNode> Folders { get;} = [];
     public List<FileNode> Files { get;} = [];
 }
 
-public record FileNode(string Name, string Path)
+public record FileNode(string Name, string Path): Node(Name, Path)
 {
-    public string Name { get;} =  Name;
-    public string Path { get;} =  Path;
+   
 }

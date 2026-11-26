@@ -3,7 +3,7 @@ namespace DirReview;
 public class Cli
 {
     private Dictionary<string, Command>? _commands;
-    private DirScanner _dirScanner = new DirScanner();
+    // private DirScanner _dirScanner = new DirScanner();
     private FolderNode? _root;
     public int Run(string[] args)
     {
@@ -20,7 +20,7 @@ public class Cli
             return 1;
         }
         
-        _root = _dirScanner.traverse_directory(path);
+        _root = DirScanner.traverse_directory(path);
         
         _commands = BuildCommands();
         

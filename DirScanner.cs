@@ -1,12 +1,12 @@
 namespace DirReview;
 
-public class DirScanner
+public static class DirScanner
 {
-    public FolderNode traverse_directory(string path)
+    public static FolderNode traverse_directory(string path)
     {
         var folderNode = new FolderNode(Path.GetFileName(path), path);
         
-        foreach (string filePath in Directory.GetFiles(path))
+        foreach (var filePath in Directory.GetFiles(path))
         {
             var fileInfo = new FileInfo(filePath);
             var fileNode = new FileNode(
@@ -18,7 +18,7 @@ public class DirScanner
             folderNode.Files.Add(fileNode);
         }
         
-        foreach (string dirPath in Directory.GetDirectories(path))
+        foreach (var dirPath in Directory.GetDirectories(path))
         {
             folderNode.Folders.Add(traverse_directory(dirPath));
         }
@@ -28,26 +28,26 @@ public class DirScanner
 
     public static void PrintTree(FolderNode root, string indent = "")
     {
-        int total =  root.Files.Count + root.Folders.Count;
-        int i = 0;
+        var total =  root.Files.Count + root.Folders.Count;
+        var i = 0;
         
-        foreach (FileNode fileNode in root.Files)
+        foreach (var fileNode in root.Files)
         {
-            bool last = (++i == total);
+            var last = (++i == total);
             Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{fileNode.Name} : " +
                               $"(size: '{FormatSize(fileNode.Size)}', type: '{fileNode.Extension}')");
         }
 
-        foreach (FolderNode sub in root.Folders)
+        foreach (var sub in root.Folders)
         {
-            bool last = (++i == total);
+            var last = (++i == total);
             Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/");
             PrintTree(sub, indent + (last? "  ":"│ "));
         }
 
     }
     
-    static string FormatSize(long bytes) => bytes switch
+    private static string FormatSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
         < 1024 * 1024 => $"{bytes / 1024.0:F1} KB",

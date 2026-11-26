@@ -1,4 +1,3 @@
-﻿using System.Text.Json;
-using DirReview;
+﻿using DirReview;
 
 return new Cli().Run(args);

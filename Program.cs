@@ -1,4 +1,5 @@
-﻿using DirReview;
+﻿using System.Text.Json;
+using DirReview;
 
 if (args.Length == 0)
 {
@@ -7,6 +8,9 @@ if (args.Length == 0)
 }
 
 string path = args[0];
-DirScanner.traverse_directory(path);
+FolderNode root =  DirScanner.traverse_directory(path);
+string json = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true });
+
+Console.WriteLine(json);
 
 return 0;

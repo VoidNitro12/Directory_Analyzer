@@ -1,8 +1,8 @@
 namespace DirReview;
 
-public static class DirScanner
+public class DirScanner
 {
-    public static FolderNode traverse_directory(string path)
+    public FolderNode traverse_directory(string path)
     {
         var folderNode = new FolderNode(Path.GetFileName(path), path);
         

@@ -20,7 +20,15 @@ public class DirScanner
         
         foreach (var dirPath in Directory.GetDirectories(path))
         {
-            folderNode.Folders.Add(traverse_directory(dirPath));
+            try
+            { 
+                folderNode.Folders.Add(traverse_directory(dirPath));
+            }
+            catch (Exception)
+            {
+                folderNode.Folders.Add(new FolderNode(Path.GetFileName(dirPath), dirPath, true));
+            }
+            
         }
 		
         return folderNode;
@@ -41,7 +49,7 @@ public class DirScanner
         foreach (var sub in root.Folders)
         {
             var last = (++i == total);
-            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/");
+            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/ {(sub.CantRead ? " No Access": "")}");
             PrintTree(sub, indent + (last? "  ":"│ "));
         }
 
@@ -56,12 +64,12 @@ public class DirScanner
     };
 }
 
-public abstract record Node(string Name, string Path);
+public abstract record Node(string Name, string FullPath);
 
-public record FolderNode(string Name, string Path): Node(Name, Path)
+public record FolderNode(string Name, string FullPath, bool CantRead = false): Node(Name, FullPath)
 {
     public List<FolderNode> Folders { get;} = [];
     public List<FileNode> Files { get;} = [];
 }
 
-public record FileNode(string Name, string Path, long Size, string Extension): Node(Name, Path);
+public record FileNode(string Name, string FullPath, long Size, string Extension): Node(Name, FullPath);

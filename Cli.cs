@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+
 namespace DirReview;
 
 public class Cli(DirScanner dirScanner)
@@ -74,6 +77,19 @@ public class Cli(DirScanner dirScanner)
         AddCommand(new Command(
             "quit", "Quits the application",
             ["q", "exit"], _ => { _exitCli = true;})); 
+        
+        AddCommand(new Command(
+            "scan", "Codebase Scan",
+            ["s"], _ =>
+            {
+                if (_root == null)
+                {
+                    Console.Error.WriteLine("No root directory found");
+                    return;
+                }
+                
+                RunProcess("tokei", $"{_root.FullPath}");
+            })); 
 
         return map;
     }
@@ -98,6 +114,64 @@ public class Cli(DirScanner dirScanner)
             Console.WriteLine($"{cmd.Name, -8} - {alias, -16} : {cmd.Help}");
         }
     }
+
+    private int RunProcess(string filename, string args, int timeoutMs = 10_000)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(filename, args)
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+
+            using var process = Process.Start(psi);
+            if (process is null)
+            {
+                Console.Error.WriteLine($"{filename} returned null");
+                return 1;
+            }
+
+            string stdout = process.StandardOutput.ReadToEnd();
+            string stderr = process.StandardError.ReadToEnd();
+
+            if (!process.WaitForExit(timeoutMs))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch
+                {
+                    // ignored
+                }
+
+                Console.Error.WriteLine($"Tokei timed out after {timeoutMs} milliseconds");
+                return 1;
+            }
+
+            if (process.ExitCode != 0)
+                Console.Error.WriteLine(stdout.Trim());
+            else
+                // incase the error output is empty since sometimes it is
+                Console.Error.WriteLine(stderr.Trim().Length > 0 ? stderr.Trim() : stdout.Trim());
+
+            return process.ExitCode;
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 2)
+        {
+            Console.Error.WriteLine($"{filename} not found. Make sure it is installled ");
+            return 1;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e);
+            throw;
+        }
+    }
+    
 }
 
 public sealed record Command(

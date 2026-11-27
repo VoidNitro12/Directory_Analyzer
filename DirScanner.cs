@@ -1,8 +1,8 @@
 namespace DirReview;
 
-public static class DirScanner
+public class DirScanner
 {
-    public static FolderNode traverse_directory(string path)
+    public FolderNode traverse_directory(string path)
     {
         var folderNode = new FolderNode(Path.GetFileName(path), path);
         
@@ -26,7 +26,7 @@ public static class DirScanner
         return folderNode;
     }
 
-    public static void PrintTree(FolderNode root, string indent = "")
+    public void PrintTree(FolderNode root, string indent = "")
     {
         var total =  root.Files.Count + root.Folders.Count;
         var i = 0;
@@ -64,8 +64,4 @@ public record FolderNode(string Name, string Path): Node(Name, Path)
     public List<FileNode> Files { get;} = [];
 }
 
-public record FileNode(string Name, string Path, long Size, string Extension): Node(Name, Path)
-{
-    public long Size { get; } = Size;
-    public string Extension { get; } = Extension;
-}
+public record FileNode(string Name, string Path, long Size, string Extension): Node(Name, Path);

@@ -1,3 +1,3 @@
 ﻿using DirReview;
 
-return new Cli().Run(args);
+return new Cli(new DirScanner()).Run(args);

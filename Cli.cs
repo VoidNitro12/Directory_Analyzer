@@ -1,10 +1,10 @@
 namespace DirReview;
 
-public class Cli
+public class Cli(DirScanner dirScanner)
 {
     private Dictionary<string, Command>? _commands;
-    // private DirScanner _dirScanner = new DirScanner();
     private FolderNode? _root;
+    private bool _exitCli;
     public int Run(string[] args)
     {
         if (args.Length == 0)
@@ -15,12 +15,12 @@ public class Cli
 
         string path = args[0];
 
-        if (!valid_path(path))
+        if (!IsValidPath(path))
         {
             return 1;
         }
         
-        _root = DirScanner.traverse_directory(path);
+        _root = dirScanner.traverse_directory(path);
         
         _commands = BuildCommands();
         
@@ -35,11 +35,11 @@ public class Cli
             
             line = line.Trim();
             if (line.Length == 0) continue;
-            
-            if (is_exit(line)) break;
-            
+
             if (_commands.TryGetValue(line, out var command)) command.Run(""); // no arguments for now
             else Console.Error.WriteLine($"Unknown command '{line}'");
+                
+            if (_exitCli) break;
    
         }
         
@@ -63,7 +63,7 @@ public class Cli
                 if (_root != null)
                 {
                     Console.WriteLine($"{_root.Name}/");
-                    DirScanner.PrintTree(_root);
+                    dirScanner.PrintTree(_root);
                 }
                     
             }));
@@ -73,12 +73,12 @@ public class Cli
         
         AddCommand(new Command(
             "quit", "Quits the application",
-            ["q", "exit"], _=>{})); // quit handled in the loop, this is just for help purposes
+            ["q", "exit"], _ => { _exitCli = true;})); 
 
         return map;
     }
 
-    private static bool valid_path(string path)
+    private static bool IsValidPath(string path)
     {
         if (Directory.Exists(path))
         {
@@ -88,19 +88,7 @@ public class Cli
         Console.Error.WriteLine($"{path} is not a valid directory");
         return false;
     }
-
-    private static bool is_exit(string line)
-    {
-        if (line.Equals("exit", StringComparison.OrdinalIgnoreCase) || 
-            line.Equals("quit", StringComparison.OrdinalIgnoreCase) ||
-            line.Equals("q", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-        
-        return false;
-    }
-
+    
     private void PrintHelp()
     {   
         if (_commands == null) return;

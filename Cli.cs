@@ -17,13 +17,9 @@ public class Cli(DirScanner dirScanner)
         }
 
         string path = args[0];
-
-        if (!IsValidPath(path))
-        {
-            return 1;
-        }
         
-        _root = dirScanner.traverse_directory(path);
+        var result = SetDirectory(path);
+        if (result != 0) return result;
         
         _commands = BuildCommands();
         
@@ -129,6 +125,29 @@ public class Cli(DirScanner dirScanner)
                 }
                 RunProcess("tokei", $"{_root.FullPath} {args}");
             })); 
+        
+        AddCommand(new Command(
+            "set", "Changes the root directory",
+            ["sd", ], args =>
+            {
+                SetDirectory(args);
+            })); 
+        
+        AddCommand(new Command(
+            "show", "Shows the current root directory",
+            ["sh", ], args =>
+            {
+                
+                if (!ValidArgs(args, "show")) return;
+                
+                if (_root == null)
+                {
+                    Console.Error.WriteLine("No root directory found");
+                    return;
+                }
+                
+                Console.WriteLine($"{_root.FullPath}");
+            })); 
 
         return map;
     }
@@ -209,6 +228,17 @@ public class Cli(DirScanner dirScanner)
             Console.Error.WriteLine(e);
             throw;
         }
+    }
+
+    private int SetDirectory(string dir)
+    {
+        if (!IsValidPath(dir))
+        {
+            return 1;
+        }
+        
+        _root = dirScanner.traverse_directory(dir);
+        return 0;
     }
     
 }

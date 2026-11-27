@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace DirReview;
 
 public class DirScanner
@@ -34,25 +36,53 @@ public class DirScanner
         return folderNode;
     }
 
-    public void PrintTree(FolderNode root, string indent = "")
+    public void PrintTree(FolderNode root, bool toConsole, string filePath = "")
+    {
+        string result = GetTree(root);
+        
+        if (toConsole)
+        {
+            Console.WriteLine($"{root.Name}/");
+            Console.Write(result);
+        }
+        else
+        {
+            if (filePath.Trim() ==  string.Empty)
+            {
+                filePath = Path.Join(Directory.GetCurrentDirectory(), "tree_output.txt");
+            }
+            else if (!filePath.EndsWith(".txt"))
+            {
+                filePath += ".txt";
+            }
+            
+            File.WriteAllText(filePath, result);
+            Console.WriteLine($"Result written to {filePath}");
+        }
+    }
+
+    private string GetTree(FolderNode root, string indent = "")
     {
         var total =  root.Files.Count + root.Folders.Count;
         var i = 0;
+        var sb = new StringBuilder();
+        
         
         foreach (var fileNode in root.Files)
         {
             var last = (++i == total);
-            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{fileNode.Name} : " +
+            sb.AppendLine($"{indent}{(last ? "└──" : "├──")}{fileNode.Name} : " +
                               $"(size: '{FormatSize(fileNode.Size)}', type: '{fileNode.Extension}')");
         }
 
         foreach (var sub in root.Folders)
         {
             var last = (++i == total);
-            Console.WriteLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/ {(sub.CantRead ? " No Access": "")}");
-            PrintTree(sub, indent + (last? "  ":"│ "));
+            sb.AppendLine($"{indent}{(last ? "└──" : "├──")}{sub.Name}/ {(sub.CantRead ? " No Access": "")}");
+            sb.AppendLine(GetTree(sub, indent + (last? "  ":"│ ")));
         }
-
+        
+        return sb.ToString();
     }
     
     private static string FormatSize(long bytes) => bytes switch

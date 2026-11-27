@@ -35,14 +35,15 @@ public class Cli(DirScanner dirScanner)
             line = line.Trim();
             if (line.Length == 0) continue;
             
-            var cmdArgs = " ";
+            string[] cmdArgs = [];
             var cmd = " ";
             
             var lineSplit = line.Split(' ');
             if (lineSplit.Length > 1)
             {
                 cmd = lineSplit[0];
-                cmdArgs = lineSplit[1];
+                lineSplit = lineSplit.Skip(1).ToArray();
+                cmdArgs = lineSplit;
             }
             else cmd = line;
             
@@ -69,10 +70,9 @@ public class Cli(DirScanner dirScanner)
         
         // just used for commands that don't take arguments for now instead of flat out
         // ignoring them
-        bool ValidArgs(string args, string cmdName)
+        bool ValidArgs(string[] args, string cmdName)
         {
-            var trimmed = args.Trim();
-            if (trimmed.Length != 0)
+            if (args.Length != 0)
             {
                 Console.WriteLine($"Unrecognised arguments '{args}' for command '{cmdName}'");
                 return false;
@@ -80,25 +80,44 @@ public class Cli(DirScanner dirScanner)
 
             return true;
         }
-        
+
+
+        var treeArgs = new Dictionary<string, string>
+        {
+            ["-c"] = "Print the tree output to stdout (Default)",
+            ["-f"] = "Print the tree output to a text file. Usage '-f /path"
+        };
         AddCommand(new Command(
             "tree", "Prints a tree view of the current directory", 
-            ["t"], args=>
+            ["t"], treeArgs, args=>
             {
                 if (_root == null)
                 {
                     Console.Error.WriteLine("No root directory found");
                     return;
                 }
+
+                bool toConsole = true;
+
+                if (args[0] == "-h")
+                {
+                    PrintCmdHelp(treeArgs);
+                    return;
+                }
+
+                string path = "";
+                if (args[0] == "-c") toConsole = true;
+                else if (args[0] == "-f")
+                {
+                    toConsole = false;
+                    if (args.Length > 1) path = args[1];
+                }
                 
-                if (!ValidArgs(args, "tree")) return;
-                
-                Console.WriteLine($"{_root.Name}/");
-                dirScanner.PrintTree(_root);
+                dirScanner.PrintTree(_root, toConsole, path);
             }));
         
         AddCommand(new Command("help",  "Prints a list of available commands",
-            ["h"], args =>
+            ["h"], [], args =>
             {
                 if (!ValidArgs(args, "help")) return;
                 
@@ -107,7 +126,7 @@ public class Cli(DirScanner dirScanner)
         
         AddCommand(new Command(
             "quit", "Quits the application",
-            ["q", "exit"], args =>
+            ["q", "exit"], [], args =>
             {
                 if (!ValidArgs(args, "quit")) return;
                 
@@ -116,7 +135,7 @@ public class Cli(DirScanner dirScanner)
         
         AddCommand(new Command(
             "scan", "Codebase Scan using tokei. Use scan -h for tokei help",
-            ["s"], args =>
+            ["s"], [], args =>
             {
                 if (_root == null)
                 {
@@ -128,14 +147,14 @@ public class Cli(DirScanner dirScanner)
         
         AddCommand(new Command(
             "set", "Changes the root directory",
-            ["sd", ], args =>
+            ["sd"], [], args =>
             {
-                SetDirectory(args);
+                SetDirectory(args[0]);
             })); 
         
         AddCommand(new Command(
             "show", "Shows the current root directory",
-            ["sh", ], args =>
+            ["sh"], [], args =>
             {
                 
                 if (!ValidArgs(args, "show")) return;
@@ -166,10 +185,19 @@ public class Cli(DirScanner dirScanner)
     private void PrintHelp()
     {   
         if (_commands == null) return;
+        Console.WriteLine("Use command -h for details");
         foreach (var cmd in _commands.Values.Distinct().OrderBy(c => c.Name))
         {
             var alias = cmd.Alias.Length > 0 ? $"({string.Join(",", cmd.Alias)})" : "";
             Console.WriteLine($"{cmd.Name, -8} - {alias, -16} : {cmd.Help}");
+        }
+    }
+
+    private void PrintCmdHelp(Dictionary<string, string> validArgs)
+    {
+        foreach (var arg in validArgs.Keys.OrderBy(s => s))
+        {
+            Console.WriteLine($"{arg, -8}: {validArgs.GetValueOrDefault(arg)}");
         }
     }
 
@@ -247,5 +275,6 @@ public sealed record Command(
     string Name,
     string Help,
     string[] Alias,
-    Action<string> Run
+    Dictionary<string, string> ValidArgs,
+    Action<string[]> Run
     );

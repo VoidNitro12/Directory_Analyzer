@@ -85,7 +85,7 @@ public class Cli(DirScanner dirScanner)
         var treeArgs = new Dictionary<string, string>
         {
             ["-c"] = "Print the tree output to stdout (Default)",
-            ["-f"] = "Print the tree output to a text file. Usage '-f /path"
+            ["-f"] = "Print the tree output to a text file. Usage '-f /path'"
         };
         AddCommand(new Command(
             "tree", "Prints a tree view of the current directory", 
@@ -98,6 +98,12 @@ public class Cli(DirScanner dirScanner)
                 }
 
                 bool toConsole = true;
+                
+                if (args.Length == 0)
+                {
+                    dirScanner.PrintTree(_root, toConsole);
+                    return;
+                }
 
                 if (args[0] == "-h")
                 {
@@ -142,7 +148,7 @@ public class Cli(DirScanner dirScanner)
                     Console.Error.WriteLine("No root directory found");
                     return;
                 }
-                RunProcess("tokei", $"{_root.FullPath} {args}");
+                _ = RunProcess("tokei", $"{_root.FullPath} {string.Join(" ", args)}");
             })); 
         
         AddCommand(new Command(
@@ -201,7 +207,7 @@ public class Cli(DirScanner dirScanner)
         }
     }
 
-    private int RunProcess(string filename, string args, int timeoutMs = 10_000)
+    private async Task<int> RunProcess(string filename, string args, int timeoutMs = 10_000)
     {
         try
         {
@@ -216,12 +222,13 @@ public class Cli(DirScanner dirScanner)
             using var process = Process.Start(psi);
             if (process is null)
             {
-                Console.Error.WriteLine($"{filename} returned null");
+                await Console.Error.WriteLineAsync($"{filename} returned null");
                 return 1;
             }
-
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
+            // ReadToEnd() on stdout blocks until the subprocess closes its stdout pipe.
+            // so tts Async and both are read at once here so that doesn't happen
+            var stdoutTask = process.StandardOutput.ReadToEndAsync();
+            var stderrTask = process.StandardError.ReadToEndAsync();
 
             if (!process.WaitForExit(timeoutMs))
             {
@@ -234,21 +241,24 @@ public class Cli(DirScanner dirScanner)
                     // ignored
                 }
 
-                Console.Error.WriteLine($"Tokei timed out after {timeoutMs} milliseconds");
+                await Console.Error.WriteLineAsync($"Tokei timed out after {timeoutMs} milliseconds");
                 return 1;
             }
+            
+            string stdout = await stdoutTask;
+            string stderr = await stderrTask;
 
-            if (process.ExitCode != 0)
-                Console.Error.WriteLine(stdout.Trim());
+            if (process.ExitCode == 0)
+                Console.WriteLine(stdout.Trim());
             else
-                // incase the error output is empty since sometimes it is
-                Console.Error.WriteLine(stderr.Trim().Length > 0 ? stderr.Trim() : stdout.Trim());
+                // In case the error output is empty since sometimes it is
+                await Console.Error.WriteLineAsync(stderr.Trim().Length > 0 ? stderr.Trim() : stdout.Trim());
 
             return process.ExitCode;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 2)
         {
-            Console.Error.WriteLine($"{filename} not found. Make sure it is installled ");
+            await Console.Error.WriteLineAsync($"{filename} not found. Make sure it is installed ");
             return 1;
         }
         catch (Exception e)
@@ -265,7 +275,7 @@ public class Cli(DirScanner dirScanner)
             return 1;
         }
         
-        _root = dirScanner.traverse_directory(dir);
+        _root = dirScanner.TraverseDirectory(dir);
         return 0;
     }
     

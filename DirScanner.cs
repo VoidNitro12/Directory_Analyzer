@@ -4,7 +4,7 @@ namespace DirReview;
 
 public class DirScanner
 {
-    public FolderNode traverse_directory(string path)
+    public FolderNode TraverseDirectory(string path)
     {
         var folderNode = new FolderNode(Path.GetFileName(path), path);
         
@@ -24,9 +24,9 @@ public class DirScanner
         {
             try
             { 
-                folderNode.Folders.Add(traverse_directory(dirPath));
+                folderNode.Folders.Add(TraverseDirectory(dirPath));
             }
-            catch (Exception)
+            catch (UnauthorizedAccessException)
             {
                 folderNode.Folders.Add(new FolderNode(Path.GetFileName(dirPath), dirPath, true));
             }
